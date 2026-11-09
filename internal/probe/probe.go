@@ -92,6 +92,9 @@ func Probe() (*ProbeResult, error) {
 		result.Devices = append(result.Devices, wifiDevices...)
 	}
 
+	// Attach each network interface's MAC (and its vendor name) to the hardware behind it
+	annotateNetworkMACs(result.Devices, "/sys")
+
 	// Sort devices by bus then path
 	sort.Slice(result.Devices, func(i, j int) bool {
 		if result.Devices[i].Bus != result.Devices[j].Bus {
@@ -592,6 +595,7 @@ func probeBluetooth() ([]Device, error) {
 			d.Vendor = mfg
 		}
 
+		addMACInfo(caps, d.DeviceID)
 		d.Capabilities = caps
 		result = append(result, d)
 	}
@@ -687,6 +691,7 @@ func probeWiFi() ([]Device, error) {
 			caps["vht_capable"] = vhtCap
 		}
 
+		addMACInfo(caps, macAddr)
 		d.Capabilities = caps
 		result = append(result, d)
 	}

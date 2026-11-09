@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+- **MAC vendor names in reports.** `pinscher report` now says who made a network
+  device: the vendor prefix of each MAC is looked up in the IEEE OUI list
+  (`/usr/share/hwdata/oui.txt`, `ieee-data`, or `nmap-mac-prefixes`, whichever is
+  installed; with none installed nothing changes) and shown as `[MAC vendor: ...]`
+  in the text report and as `mac_vendor` in `--json`. Ethernet controllers, USB
+  adapters and virtual NICs now carry their `mac_address` and `net_interface` too
+  (before, only Wi-Fi and Bluetooth reported a MAC). Randomized or virtual
+  addresses (the "locally administered" bit, e.g. a phone's private Wi-Fi address or
+  a VM) get a `mac_note` instead of a vendor, because their prefix does not name a
+  manufacturer. `--anonymize` still masks the last three bytes of every MAC and keeps
+  the vendor name, which is public information. Network links over Bluetooth are
+  skipped (their MAC is the remote device's, not hardware in this machine). Checked
+  on two real machines (a Mac Pro 6,1 and a virtual server): Ethernet reports
+  "Apple, Inc.", the randomized Wi-Fi address reports a note, a virtio NIC resolves
+  to its PCI device.
 - **Tested on a third real machine:** a Dell OptiPlex 990 (i7-2600S, Q67
   chipset, legacy BIOS) on Ubuntu 26.04: 5 devices checked, 1 warning (`i915` is
   not in the initramfs, which is accurate: the kernel log shows the integrated GPU

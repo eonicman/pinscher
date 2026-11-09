@@ -200,6 +200,9 @@ func printReportHuman(r *probe.ProbeResult) {
 		} else {
 			fmt.Printf(" \u2014 NO DRIVER")
 		}
+		if v := dev.Capabilities["mac_vendor"]; v != "" {
+			fmt.Printf("  [MAC vendor: %s]", v)
+		}
 		fmt.Println()
 	}
 }
