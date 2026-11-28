@@ -161,6 +161,24 @@ func TestFindInitramfsIn(t *testing.T) {
 		t.Errorf("single image: got %q, want %q", got, want)
 	}
 
+	// CachyOS with Limine (limine-entry-tool): /boot/<machine-id>/<pkgbase>/initramfs.
+	root = t.TempDir()
+	writeFile(t, root, "etc/machine-id", "bfb2a4c76a2a479d8e6bbb9abe451297\n")
+	writeFile(t, root, "usr/lib/modules/7.2.7-1-cachyos/pkgbase", "linux-cachyos\n")
+	writeFile(t, root, "boot/bfb2a4c76a2a479d8e6bbb9abe451297/linux-cachyos/initramfs", "x")
+	writeFile(t, root, "boot/bfb2a4c76a2a479d8e6bbb9abe451297/linux-cachyos/vmlinuz", "x")
+	if got, want := findInitramfsIn(root, "7.2.7-1-cachyos"), filepath.Join(root, "boot/bfb2a4c76a2a479d8e6bbb9abe451297/linux-cachyos/initramfs"); got != want {
+		t.Errorf("Limine layout: got %q, want %q", got, want)
+	}
+
+	// systemd kernel-install (Fedora-style BLS on /efi): /efi/<machine-id>/<version>/initrd.
+	root = t.TempDir()
+	writeFile(t, root, "etc/machine-id", "0123456789abcdef0123456789abcdef\n")
+	writeFile(t, root, "efi/0123456789abcdef0123456789abcdef/6.17.4-200.fc43.x86_64/initrd", "x")
+	if got, want := findInitramfsIn(root, "6.17.4-200.fc43.x86_64"), filepath.Join(root, "efi/0123456789abcdef0123456789abcdef/6.17.4-200.fc43.x86_64/initrd"); got != want {
+		t.Errorf("kernel-install layout: got %q, want %q", got, want)
+	}
+
 	// Two ambiguous images: refuse to guess.
 	root = t.TempDir()
 	writeFile(t, root, "boot/initramfs-a.img", "x")

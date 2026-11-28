@@ -30,7 +30,7 @@ commands) and open a
 
 | Hardware | Distro / kernel | `lint-boot` result | Tested by |
 |----------|-----------------|--------------------|-----------|
-| 2013 Apple Mac Pro 6,1 (Xeon E5-2697 v2, FirePro D700) | CachyOS, 7.1.8 | 11 devices checked, 2 warnings (`tg3`, `wl` not in initramfs) | project team |
+| 2013 Apple Mac Pro 6,1 (Xeon E5-2697 v2, FirePro D700) | CachyOS, 7.1.8; re-run on 7.2.7 with Limine boot layout (v0.9.5) | 11 devices checked, 2 warnings (`tg3`, `wl` not in initramfs) | project team |
 | ASUS Maximus III GENE (i7-875K, Radeon HD 5850) | Ubuntu 24.04, 7.0.0-38 | 6 devices checked, 1 warning (`radeon` not in initramfs) | project team |
 | Dell OptiPlex 990 (i7-2600S, Q67 chipset, legacy BIOS) | Ubuntu 26.04, 7.0.0-38 | 5 devices checked, 1 warning (`i915` not in initramfs) | project team |
 
@@ -39,6 +39,17 @@ Your machine goes here once you report it.
 Prefer to watch first? The 3:47 technical walkthrough, with real captures and the bug we shipped and fixed: https://www.youtube.com/watch?v=HVHA7-6HlIk
 
 ## Installation
+
+Download the ready-made program (static, no dependencies) from the
+[latest release](https://github.com/eonicman/pinscher/releases/latest):
+
+```bash
+curl -LO https://github.com/eonicman/pinscher/releases/latest/download/pinscher_linux_amd64.tar.gz
+tar xzf pinscher_linux_amd64.tar.gz && sudo cp pinscher /usr/local/bin/
+```
+
+`pinscher_linux_arm64.tar.gz` is for 64-bit ARM. Checksums are in `SHA256SUMS`.
+Or build from source:
 
 ```bash
 go build -o pinscher ./cmd/pinscher/

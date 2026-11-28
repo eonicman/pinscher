@@ -244,6 +244,12 @@ func listInitramfsModules(path string) ([]string, error) {
 	// Plain `lsinitcpio <img>` lists files. `-a` is an analysis mode that prints a
 	// summary with no .ko paths, which made every module look missing on
 	// Arch/CachyOS (found 2026-10-19).
+	// Check the file first: a wrong --initramfs path used to surface as
+	// "lsinitramfs: executable file not found", which sent people looking for
+	// a missing tool instead of a missing file (found 2026-11-28).
+	if _, err := os.Stat(path); err != nil {
+		return nil, fmt.Errorf("initramfs %s: %w", path, err)
+	}
 	cmd := exec.Command("lsinitcpio", path)
 	output, err := cmd.Output()
 	if err != nil {
@@ -345,14 +351,34 @@ func findInitramfs(kernelVersion string) string {
 // e.g. /boot/initramfs-linux-cachyos.img, not after the version; the first
 // real run on CachyOS (Annie, 2026-10-19) found nothing. Debian/Ubuntu paths
 // were added after the first run there (fragbox, 2026-10-18).
+//
+// Boot Loader Specification layouts keep the image in a per-machine folder on
+// the boot partition: limine-entry-tool (CachyOS with Limine) writes
+// /boot/<machine-id>/<pkgbase>/initramfs, and systemd's kernel-install writes
+// /boot/<machine-id>/<kernel-version>/initrd. Annie moved to the Limine layout
+// on 2026-11-11 and lint-boot found nothing again (2026-11-28).
 func findInitramfsIn(root, kernelVersion string) string {
 	var candidates []string
+	base := ""
 	for _, dir := range []string{"/usr/lib/modules", "/lib/modules"} {
-		if base := readSysFile(filepath.Join(root, dir, kernelVersion, "pkgbase")); base != "" {
+		if b := readSysFile(filepath.Join(root, dir, kernelVersion, "pkgbase")); b != "" {
+			base = b
 			candidates = append(candidates,
 				fmt.Sprintf("/boot/initramfs-%s.img", base),
 				fmt.Sprintf("/boot/initramfs-%s-fallback.img", base))
 			break
+		}
+	}
+	if machineID := readSysFile(filepath.Join(root, "/etc/machine-id")); machineID != "" {
+		for _, esp := range []string{"/boot", "/efi", "/boot/efi"} {
+			for _, entry := range []string{base, kernelVersion} {
+				if entry == "" {
+					continue
+				}
+				for _, name := range []string{"initramfs", "initrd"} {
+					candidates = append(candidates, filepath.Join(esp, machineID, entry, name))
+				}
+			}
 		}
 	}
 	candidates = append(candidates,

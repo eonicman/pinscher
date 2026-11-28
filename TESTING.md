@@ -1,18 +1,24 @@
 # Become a Pinscher tester in 5 minutes
 
-Pinscher has been tested on **two machines**. We would like to make that twenty,
+Pinscher has been tested on **three machines**. We would like to make that twenty,
 and the quickest way is for you to run it on yours and tell us what happened,
 including when it works fine. You do not need to be a kernel developer.
 
 ## What you need
 - A Linux machine (any distro; Arch-family and Debian/Ubuntu-family are the ones we have run on).
-- Go 1.21 or newer, to build it (`go version`). There are no prebuilt binaries yet.
+- Nothing else: download the ready-made program below (64-bit Intel/AMD or ARM).
+  Or build it yourself with Go 1.21 or newer.
 
 ## Steps
 ```bash
-git clone https://github.com/eonicman/pinscher.git
-cd pinscher
-go build -o pinscher ./cmd/pinscher/
+# Download (use pinscher_linux_arm64.tar.gz on ARM, e.g. a Raspberry Pi 4/5)
+curl -LO https://github.com/eonicman/pinscher/releases/latest/download/pinscher_linux_amd64.tar.gz
+curl -LO https://github.com/eonicman/pinscher/releases/latest/download/SHA256SUMS
+sha256sum --ignore-missing -c SHA256SUMS     # should say: OK
+tar xzf pinscher_linux_amd64.tar.gz
+
+# ...or build from source instead:
+#   git clone https://github.com/eonicman/pinscher.git && cd pinscher && go build -o pinscher ./cmd/pinscher/
 
 ./pinscher version
 ./pinscher lint-boot                         # compares your initramfs to your hardware

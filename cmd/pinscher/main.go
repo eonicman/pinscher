@@ -19,7 +19,7 @@ import (
 	"github.com/eonicman/pinscher/internal/watch"
 )
 
-const version = "0.9.4"
+const version = "0.9.5"
 
 func main() {
 	if len(os.Args) < 2 {

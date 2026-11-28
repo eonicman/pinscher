@@ -1,6 +1,16 @@
 # Pinscher Changelog
 
-## Unreleased
+## v0.9.5 (2026-11-28)
+
+- **Ready-made downloads.** Releases now include static Linux programs for 64-bit
+  Intel/AMD and ARM, with a `SHA256SUMS` file, so testing no longer needs Go.
+- **Fix: `lint-boot` found no initramfs on Boot Loader Specification layouts.**
+  CachyOS with Limine keeps the image at `/boot/<machine-id>/<pkgbase>/initramfs`,
+  and systemd's kernel-install uses `/boot` or `/efi/<machine-id>/<kernel-version>/initrd`.
+  Our own CachyOS machine moved to the Limine layout and `lint-boot` stopped with
+  "no initramfs found"; it now finds the image and checks all 11 devices again.
+- **Clearer error for a wrong `--initramfs` path:** it now says the file does not
+  exist, instead of reporting a missing `lsinitramfs` tool.
 
 - **MAC vendor names in reports.** `pinscher report` now says who made a network
   device: the vendor prefix of each MAC is looked up in the IEEE OUI list
