@@ -185,6 +185,12 @@ func printReportHuman(r *probe.ProbeResult) {
 	fmt.Printf("Kernel: %s\n\n", r.Kernel)
 	fmt.Printf("Devices: %d total (%d with driver, %d without)\n\n",
 		r.Summary.Total, r.Summary.WithDriver, r.Summary.NoDriver)
+	for _, w := range r.Warnings {
+		fmt.Printf("  ! %s\n", w)
+	}
+	if len(r.Warnings) > 0 {
+		fmt.Println()
+	}
 	for _, dev := range r.Devices {
 		icon := "\u2713"
 		if dev.Driver == "" {
