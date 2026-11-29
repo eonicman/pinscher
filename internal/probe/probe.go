@@ -2,7 +2,9 @@ package probe
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -33,6 +35,10 @@ type ProbeResult struct {
 	Kernel   string   `json:"kernel"`
 	Devices  []Device `json:"devices"`
 	Summary  Summary  `json:"summary"`
+	// Warnings lists buses that exist but could not be read (e.g. permission
+	// denied under Android/SELinux or an unprivileged container), so a short
+	// device list is not mistaken for a complete one.
+	Warnings []string `json:"warnings,omitempty"`
 }
 
 // Summary counts devices by bus and driver status
@@ -46,9 +52,33 @@ type Summary struct {
 // Probe walks sysfs and discovers all hardware devices
 var usbDeviceName = regexp.MustCompile(`^\d+-\d`)
 
+// isUSBDeviceName reports whether a /sys/bus/usb/devices entry is a USB device
+// ("1-2", "2-1.3"), as opposed to a host controller ("usb1") or an interface
+// ("1-0:1.0", "2-2:1.0"). Interfaces are folded into their parent device.
+func isUSBDeviceName(name string) bool {
+	return usbDeviceName.MatchString(name) && !strings.Contains(name, ":")
+}
+
+// kernelRelease reads the running kernel version, falling back to uname(2)
+// where /proc/sys/kernel/osrelease is unreadable (e.g. Android SELinux).
+func kernelRelease() string {
+	if k := readSysFile("/proc/sys/kernel/osrelease"); k != "" {
+		return k
+	}
+	return unameRelease()
+}
+
+// noteUnreadable records a warning when a bus directory exists but is not
+// readable. A missing bus (no ACPI on ARM, no PCI on a Pi) is normal and silent.
+func (r *ProbeResult) noteUnreadable(bus string, err error) {
+	if err != nil && errors.Is(err, fs.ErrPermission) {
+		r.Warnings = append(r.Warnings, bus+": permission denied, devices on this bus were not listed")
+	}
+}
+
 func Probe() (*ProbeResult, error) {
 	hostname, _ := os.Hostname()
-	kernel := readSysFile("/proc/sys/kernel/osrelease")
+	kernel := kernelRelease()
 
 	result := &ProbeResult{
 		Hostname: hostname,
@@ -61,36 +91,42 @@ func Probe() (*ProbeResult, error) {
 	if err == nil {
 		result.Devices = append(result.Devices, pciDevices...)
 	}
+	result.noteUnreadable("pci", err)
 
 	// Probe USB devices
 	usbDevices, err := probeUSB()
 	if err == nil {
 		result.Devices = append(result.Devices, usbDevices...)
 	}
+	result.noteUnreadable("usb", err)
 
 	// Probe platform devices
 	platformDevices, err := probePlatform()
 	if err == nil {
 		result.Devices = append(result.Devices, platformDevices...)
 	}
+	result.noteUnreadable("platform", err)
 
 	// Probe ACPI devices
 	acpiDevices, err := probeACPI()
 	if err == nil {
 		result.Devices = append(result.Devices, acpiDevices...)
 	}
+	result.noteUnreadable("acpi", err)
 
 	// Probe Bluetooth devices
 	btDevices, err := probeBluetooth()
 	if err == nil {
 		result.Devices = append(result.Devices, btDevices...)
 	}
+	result.noteUnreadable("bluetooth", err)
 
 	// Probe WiFi devices
 	wifiDevices, err := probeWiFi()
 	if err == nil {
 		result.Devices = append(result.Devices, wifiDevices...)
 	}
+	result.noteUnreadable("wifi", err)
 
 	// Attach each network interface's MAC (and its vendor name) to the hardware behind it
 	annotateNetworkMACs(result.Devices, "/sys")
@@ -170,7 +206,7 @@ func probeUSB() ([]Device, error) {
 	for _, entry := range devices {
 		name := entry.Name()
 		// USB devices have names like "1-2", "2-1.3" — skip host controllers ("usb1", "usb2")
-		if !usbDeviceName.MatchString(name) {
+		if !isUSBDeviceName(name) {
 			continue
 		}
 

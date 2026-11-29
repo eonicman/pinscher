@@ -1,5 +1,21 @@
 # Pinscher Changelog
 
+## Unreleased
+
+- **First run on real ARM64 hardware:** the v0.9.5 `pinscher_linux_arm64` download
+  passed its checksum and ran on an NVIDIA Shield TV (Tegra X1, Android 11, kernel
+  4.9.141, Termux without root). The test found the three issues below.
+- **Fix: USB interfaces were listed as devices.** Entries such as `1-0:1.0` and
+  `2-2:1.0` showed up as blank `[usb] : (hub)` lines and inflated the counts on
+  every machine (31 extra lines on our Mac Pro: 263 devices reported, 232 real).
+  Interfaces are now folded into their parent device.
+- **Fix: blank kernel version** where `/proc/sys/kernel/osrelease` is unreadable
+  (Android SELinux); Pinscher now falls back to `uname(2)`.
+- **Unreadable buses are now reported.** If a bus exists but reading it is denied,
+  `report` prints a `!` line and `--json` includes a `warnings` list, so a short
+  device list is not mistaken for a complete one. A bus that simply does not exist
+  (no ACPI on ARM) stays silent.
+
 ## v0.9.5 (2026-11-28)
 
 - **Ready-made downloads.** Releases now include static Linux programs for 64-bit
